@@ -38,34 +38,38 @@ def test_extension_detection():
     assert parser.get_language_from_extension("test.java") == "java"
 
 
-def test_index_current_directory():
-    """Test indexing the current directory."""
+def test_index_codebase_in_temporary_directory(tmp_path):
+    """Test indexing a small deterministic temporary codebase."""
     indexer = CodebaseIndexer()
-    current_dir = Path.cwd()
 
-    # Index the current directory (should include peppy package)
-    index = indexer.index_codebase(current_dir, force_reindex=True)
+    test_file = tmp_path / "sample.py"
+    test_file.write_text("def hello():\n    return 'world'\n", encoding="utf-8")
+
+    index = indexer.index_codebase(tmp_path, force_reindex=True)
 
     assert index is not None
     assert "total_files" in index
     assert "symbol_count" in index
-    assert index["total_files"] > 0
+    assert index["total_files"] >= 1
 
 
-def test_search_symbols():
-    """Test symbol search functionality."""
+def test_search_symbols(tmp_path):
+    """Test symbol search functionality on a controlled codebase."""
     indexer = CodebaseIndexer()
     searcher = CodebaseSearcher()
-    current_dir = Path.cwd()
+
+    test_file = tmp_path / "sample.py"
+    test_file.write_text("class CodebaseIndexer:\n    pass\n", encoding="utf-8")
 
     # Index first
-    indexer.index_codebase(current_dir, force_reindex=True)
+    indexer.index_codebase(tmp_path, force_reindex=True)
 
     # Search for a symbol that should exist
-    results = searcher.search_symbols(current_dir, "CodebaseIndexer", use_regex=False)
+    results = searcher.search_symbols(tmp_path, "CodebaseIndexer", use_regex=False)
 
     assert results is not None
     assert len(results) > 0
+    assert any(r.get("name") == "CodebaseIndexer" for r in results)
 
 
 if __name__ == "__main__":
