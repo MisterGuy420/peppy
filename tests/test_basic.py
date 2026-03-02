@@ -68,5 +68,10 @@ def test_search_symbols():
     assert len(results) > 0
 
 
+def test_issue_7_placeholder():
+    """Placeholder test for issue #7 test PR."""
+    assert True
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
